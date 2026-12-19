@@ -223,7 +223,7 @@ input,select,textarea{font-family:inherit;font-size:16px}
   </div>
 </main>
 
-<div class="pie">Mapa: © OpenStreetMap · © CARTO · Búsqueda de lugares: Nominatim / OpenStreetMap · <span id="pieInst">Instituto Tecnológico de Tapachula</span> · <a href="#" id="pieAviso">Aviso de privacidad</a></div>
+<div class="pie">Mapa: © colaboradores de OpenStreetMap · Búsqueda de lugares: Nominatim / OpenStreetMap · <span id="pieInst">Instituto Tecnológico de Tapachula</span> · <a href="#" id="pieAviso">Aviso de privacidad</a></div>
 
 <button id="cta">🦅 ¡Marca dónde estás!</button>
 <div id="toast"></div>
@@ -355,9 +355,10 @@ async function obtenerFoto(id){
 /* ---------- Mapa ---------- */
 const movil = matchMedia('(max-width:860px)').matches;
 const mapa = L.map('mapa', { worldCopyJump: true, minZoom: 2, zoomControl: !movil }).setView(movil ? [18, -92] : [22, -50], movil ? 3 : 3);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-  subdomains: 'abcd', maxZoom: 18
+const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+L.tileLayer(TILES, {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+  maxZoom: 18
 }).addTo(mapa);
 const grupo = L.markerClusterGroup({
   showCoverageOnHover: false, maxClusterRadius: 45, spiderfyOnMaxZoom: true,
@@ -603,7 +604,7 @@ function estado(t){ $('#rEstado').textContent = t || ''; }
 function iniciarMiniMapa(){
   if (miniMapa) { miniMapa.invalidateSize(); return; }
   miniMapa = L.map('miniMapa', { worldCopyJump: true, minZoom: 1, attributionControl: false }).setView([20, -60], 1);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 12 }).addTo(miniMapa);
+  L.tileLayer(TILES, { maxZoom: 12 }).addTo(miniMapa);
   miniMapa.on('click', e => elegirPunto(e.latlng.lat, L.Util.wrapNum(e.latlng.lng, [-180, 180], true)));
 }
 async function buscarLugar(){
