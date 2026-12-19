@@ -5,7 +5,7 @@ window.HALCONES_CONFIG = {
 
   // 1) Pega aquí la URL de tu aplicación web de Apps Script (termina en /exec).
   //    Mientras diga PEGA_AQUI, la página funciona en "modo demostración".
-  API_URL: 'PEGA_AQUI_LA_URL_DE_APPS_SCRIPT',
+  API_URL: 'https://script.google.com/macros/s/AKfycbyf3uj9lCDhgSkdSCQQD5bGrer8focfnqLX8XGr-VXgrXMnbcniFwn1CAipcxsljmeq/exec',
 
   // 2) Dirección pública de esta página (para los botones de compartir y la imagen de Facebook).
   //    Ejemplo: 'https://halcones-ittapachula.github.io/halcones/'
