@@ -1,0 +1,52 @@
+/* =========================================================
+   HALCONES POR EL MUNDO — Configuración (único archivo a editar)
+   ========================================================= */
+window.HALCONES_CONFIG = {
+
+  // 1) Pega aquí la URL de tu aplicación web de Apps Script (termina en /exec).
+  //    Mientras diga PEGA_AQUI, la página funciona en "modo demostración".
+  API_URL: 'PEGA_AQUI_LA_URL_DE_APPS_SCRIPT',
+
+  // 2) Dirección pública de esta página (para los botones de compartir y la imagen de Facebook).
+  //    Ejemplo: 'https://halcones-ittapachula.github.io/halcones/'
+  URL_PUBLICA: 'https://halcones-ittapachula.github.io/halcones/',
+
+  TITULO: 'Halcones por el mundo',
+  LEMA: '¿Hasta dónde ha volado tu halcón?',
+  HASHTAG: '#HalconesPorElMundo',
+  INSTITUCION: 'Instituto Tecnológico de Tapachula',
+
+  // Logotipos (copia los archivos a la carpeta img/ con estos nombres)
+  LOGO_TECNM: 'img/logo-tecnm.png',
+  LOGO_ITT: 'img/logo-ittapachula.png',
+
+  // Opcional: imagen del halcón (Totli) para los pines del mapa, p. ej. 'img/totli.png'.
+  // Si se deja vacío, el pin muestra 🦅.
+  ICONO_PIN: '',
+
+  // Punto de partida de los "vuelos" en la imagen para Facebook (el Tec)
+  ORIGEN: { lat: 14.8885, lng: -92.2950, nombre: 'Tapachula, Chiapas' },
+
+  // Carreras y posgrados (agrega o quita libremente; "Otra" siempre aparece al final)
+  CARRERAS: [
+    'Ingeniería Civil',
+    'Ingeniería Electromecánica',
+    'Ingeniería en Gestión Empresarial',
+    'Ingeniería en Sistemas Computacionales',
+    'Ingeniería Industrial',
+    'Ingeniería Química',
+    'Licenciatura en Administración',
+    'Maestría en Administración',
+    'Maestría en Inteligencia Artificial',
+    'Especialidad en Economía Social y Solidaria'
+  ],
+
+  // Primer año de egreso que aparece en la lista
+  AÑO_INICIO: 1980,
+
+  // Contacto del aviso de privacidad
+  CORREO_CONTACTO: 'comunicacion@tapachula.tecnm.mx',
+
+  // Cada cuántos segundos la página busca halcones nuevos
+  REFRESCO_SEG: 90
+};

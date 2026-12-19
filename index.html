@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Halcones por el mundo · Instituto Tecnológico de Tapachula</title>
+<meta name="description" content="¿Hasta dónde ha volado tu halcón? Egresada, egresado del Instituto Tecnológico de Tapachula: marca en el mapa dónde te encuentras.">
+<!-- Vista previa al compartir en Facebook (sube img/portada.png de 1200x630) -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Halcones por el mundo 🦅🌎">
+<meta property="og:description" content="Egresada, egresado del Instituto Tecnológico de Tapachula: ¡marca en el mapa dónde te encuentras!">
+<meta property="og:image" content="https://halcones-ittapachula.github.io/halcones/img/portada.png">
+<meta name="theme-color" content="#1B396A">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🦅</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
+<style>
+:root{
+  --azul:#1B396A; --azul2:#0e2248; --azul3:#2c5aa0; --oro:#C9A227; --oro2:#e8c55a;
+  --fondo:#f3f6fb; --linea:#dfe6f1; --texto:#1d2939; --suave:#667085; --ok:#16a34a; --err:#dc2626;
+  --rad:16px; --sombra:0 10px 30px rgba(14,34,72,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Montserrat',system-ui,sans-serif;color:var(--texto);background:var(--fondo);display:flex;flex-direction:column;min-height:100vh}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:16px}
+
+/* ---------- Encabezado ---------- */
+.top{background:linear-gradient(120deg,var(--azul2),var(--azul) 55%,var(--azul3));color:#fff;padding:14px 22px;display:flex;align-items:center;gap:20px;position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;right:-60px;top:-80px;width:260px;height:260px;border-radius:50%;border:40px solid rgba(255,255,255,.05)}
+.logos{display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:6px 12px;flex-shrink:0}
+.logos img{height:44px;width:auto;display:block}
+.logo-txt{font-weight:800;color:var(--azul);font-size:13px;line-height:1.1;text-align:center}
+.titulos h1{font-size:clamp(20px,3vw,30px);font-weight:800;letter-spacing:-.5px}
+.titulos h1 span{color:var(--oro2)}
+.titulos p{font-size:clamp(13px,1.6vw,16px);opacity:.9;margin-top:2px}
+
+/* ---------- Contadores ---------- */
+.stats{display:flex;gap:12px;padding:12px 22px;background:#fff;border-bottom:1px solid var(--linea);flex-wrap:wrap}
+.stat{flex:1;min-width:120px;display:flex;align-items:center;gap:12px;padding:8px 14px;border-radius:12px;background:var(--fondo)}
+.stat .ico{font-size:26px}
+.stat b{display:block;font-size:26px;font-weight:800;color:var(--azul);line-height:1}
+.stat small{color:var(--suave);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+
+/* ---------- Mapa + panel ---------- */
+.app{flex:1;display:flex;min-height:520px;position:relative}
+.panel{width:320px;flex-shrink:0;background:#fff;border-right:1px solid var(--linea);overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:22px}
+.panel h3{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--azul);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.campo{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.campo label{font-size:12px;font-weight:600;color:var(--suave)}
+.campo input,.campo select,.campo textarea{border:1.5px solid var(--linea);border-radius:10px;padding:10px 12px;background:#fff;color:var(--texto);outline:none;transition:border .15s}
+.campo input:focus,.campo select:focus,.campo textarea:focus{border-color:var(--azul3)}
+.lnk{background:none;border:none;color:var(--azul3);font-weight:600;font-size:13px;padding:0}
+.rank{list-style:none;display:flex;flex-direction:column;gap:6px}
+.rank li{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;cursor:pointer;transition:background .15s}
+.rank li:hover{background:var(--fondo)}
+.rank img{width:24px;height:16px;object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.rank .nm{font-size:14px;font-weight:600}
+.rank .bar{grid-column:2/3;height:5px;background:var(--fondo);border-radius:9px;overflow:hidden;margin-top:3px}
+.rank .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--azul3),var(--oro));border-radius:9px;transition:width .8s}
+.rank .n{font-weight:800;color:var(--azul)}
+.ult{list-style:none;display:flex;flex-direction:column;gap:8px}
+.ult li{font-size:13px;padding:8px 10px;border-left:3px solid var(--oro);background:var(--fondo);border-radius:0 10px 10px 0;cursor:pointer}
+.ult li b{display:block;font-size:13px}
+.ult li span{color:var(--suave);font-size:12px}
+.vacio{color:var(--suave);font-size:13px}
+.mapa-wrap{flex:1;position:relative}
+#mapa{position:absolute;inset:0;background:#aad3df}
+.btn-panel{display:none;position:absolute;top:12px;left:12px;z-index:500;background:#fff;border:none;border-radius:12px;padding:10px 14px;font-weight:700;color:var(--azul);box-shadow:var(--sombra)}
+
+/* ---------- Pines ---------- */
+.pin-wrap{background:none;border:none}
+.pin{width:38px;height:38px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:linear-gradient(135deg,var(--azul3),var(--azul2));border:3px solid var(--oro);box-shadow:0 6px 14px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+.pin-in{transform:rotate(45deg);font-size:19px;line-height:1;display:flex}
+.pin-in img{width:28px;height:28px;object-fit:contain;border-radius:50%}
+.drop .pin{animation:caer .7s cubic-bezier(.3,1.6,.5,1) both}
+.drop .pulso{animation:pulso 1.6s ease-out .5s 2 both}
+.pulso{position:absolute;left:4px;top:36px;width:30px;height:12px;border-radius:50%;border:2px solid var(--oro);opacity:0}
+@keyframes caer{0%{transform:translateY(-140px) rotate(-45deg);opacity:0}60%{opacity:1}100%{transform:translateY(0) rotate(-45deg)}}
+@keyframes pulso{0%{transform:scale(.4);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+.cl{width:44px;height:44px;border-radius:50%;background:rgba(201,162,39,.35);display:flex;align-items:center;justify-content:center}
+.cl span{width:34px;height:34px;border-radius:50%;background:var(--azul);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;border:2px solid var(--oro2)}
+.cl-wrap{background:none}
+
+/* ---------- Tarjeta (popup) ---------- */
+.leaflet-popup-content-wrapper{border-radius:16px;padding:0;overflow:hidden}
+.leaflet-popup-content{margin:0;width:260px!important}
+.pp{padding:16px 16px 14px;text-align:center;font-family:'Montserrat',sans-serif}
+.pp-foto{width:78px;height:78px;border-radius:50%;margin:-4px auto 10px;background:linear-gradient(135deg,var(--azul3),var(--azul2));color:#fff;font-weight:800;font-size:26px;display:flex;align-items:center;justify-content:center;border:3px solid var(--oro);overflow:hidden}
+.pp-foto img{width:100%;height:100%;object-fit:cover}
+.pp-nom{font-weight:800;font-size:16px;color:var(--azul)}
+.pp-car{font-size:12px;color:var(--suave);margin-top:3px;font-weight:600}
+.pp-lug{font-size:13px;margin-top:9px;font-weight:600}
+.pp-ocu{font-size:12px;margin-top:5px;color:var(--texto)}
+.pp-msg{font-size:13px;font-style:italic;margin-top:10px;padding:10px;background:var(--fondo);border-radius:10px;color:#344054}
+
+/* ---------- Botón principal ---------- */
+#cta{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:900;background:linear-gradient(135deg,var(--oro),var(--oro2));color:var(--azul2);border:none;border-radius:999px;padding:16px 30px;font-size:17px;font-weight:800;box-shadow:0 10px 30px rgba(201,162,39,.55),0 0 0 4px rgba(255,255,255,.8);animation:latido 2.4s ease-in-out infinite;white-space:nowrap}
+#cta:hover{filter:brightness(1.05)}
+@keyframes latido{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.05)}}
+
+/* ---------- Avisos ---------- */
+#toast{position:fixed;top:18px;left:50%;transform:translate(-50%,-140%);z-index:2000;background:var(--azul2);color:#fff;padding:12px 18px;border-radius:14px;box-shadow:var(--sombra);font-weight:600;font-size:14px;transition:transform .45s cubic-bezier(.3,1.4,.5,1);display:flex;gap:12px;align-items:center;max-width:92vw}
+#toast.ver{transform:translate(-50%,0)}
+#toast button{background:var(--oro);border:none;border-radius:8px;padding:6px 10px;font-weight:700;color:var(--azul2)}
+#demo{background:#fff7e0;color:#7a5b00;text-align:center;font-size:13px;padding:7px 12px;font-weight:600;border-bottom:1px solid #f1dfa6}
+.pie{font-size:11px;color:var(--suave);text-align:center;padding:8px 10px 90px;background:#fff;border-top:1px solid var(--linea)}
+
+/* ---------- Ventana de registro ---------- */
+.modal{position:fixed;inset:0;z-index:3000;background:rgba(9,20,45,.6);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.ver{display:flex}
+.caja{background:#fff;border-radius:22px;width:100%;max-width:560px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35);animation:entra .35s cubic-bezier(.3,1.3,.5,1)}
+@keyframes entra{from{transform:translateY(30px) scale(.97);opacity:0}}
+.caja-top{background:linear-gradient(120deg,var(--azul2),var(--azul));color:#fff;padding:18px 22px;position:relative}
+.caja-top h2{font-size:20px;font-weight:800}
+.caja-top p{font-size:13px;opacity:.85;margin-top:2px}
+.cerrar{position:absolute;right:14px;top:14px;background:rgba(255,255,255,.15);border:none;color:#fff;width:34px;height:34px;border-radius:50%;font-size:18px}
+.pasos{display:flex;gap:6px;margin-top:14px}
+.pasos i{flex:1;height:5px;border-radius:9px;background:rgba(255,255,255,.25);transition:background .3s}
+.pasos i.on{background:var(--oro2)}
+.caja-cuerpo{padding:20px 22px;overflow-y:auto;flex:1}
+.paso{display:none}.paso.on{display:block;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateX(12px)}}
+.paso h4{font-size:15px;color:var(--azul);margin-bottom:12px}
+.fila2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ayuda{font-size:12px;color:var(--suave);margin-top:-4px;margin-bottom:10px}
+.busca{display:flex;gap:8px}
+.busca input{flex:1}
+.btn{border:none;border-radius:12px;padding:12px 18px;font-weight:700;font-size:15px;transition:transform .1s,filter .15s}
+.btn:active{transform:scale(.97)}
+.btn-az{background:var(--azul);color:#fff}
+.btn-oro{background:linear-gradient(135deg,var(--oro),var(--oro2));color:var(--azul2)}
+.btn-bl{background:var(--fondo);color:var(--azul)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.res{list-style:none;margin:10px 0;display:flex;flex-direction:column;gap:6px}
+.res li{padding:10px 12px;border:1.5px solid var(--linea);border-radius:10px;font-size:13px;cursor:pointer}
+.res li:hover{border-color:var(--azul3);background:var(--fondo)}
+#miniMapa{height:200px;border-radius:14px;margin-top:10px;border:1.5px solid var(--linea)}
+.elegido{margin-top:10px;padding:12px;border-radius:12px;background:#ecfdf3;color:#05603a;font-weight:700;font-size:14px;display:none}
+.estado{font-size:13px;color:var(--suave);margin-top:8px;min-height:18px}
+.foto-sel{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.foto-prev{width:84px;height:84px;border-radius:50%;background:var(--fondo);border:3px dashed var(--linea);display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden;flex-shrink:0}
+.foto-prev img{width:100%;height:100%;object-fit:cover}
+.cuenta{font-size:11px;color:var(--suave);text-align:right;margin-top:-6px}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;margin-top:6px;line-height:1.4}
+.check input{width:20px;height:20px;margin-top:1px;flex-shrink:0;accent-color:var(--azul)}
+.aviso{display:none;font-size:12px;line-height:1.5;color:#344054;background:var(--fondo);border-radius:12px;padding:12px;margin-top:10px}
+.aviso.ver{display:block}
+.error{color:var(--err);font-size:13px;font-weight:600;min-height:18px;margin-top:8px}
+.trampa{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.caja-pie{display:flex;justify-content:space-between;gap:10px;padding:14px 22px;border-top:1px solid var(--linea);background:#fff}
+.exito{text-align:center;padding:10px 0}
+.exito .big{font-size:64px;animation:caer2 .8s cubic-bezier(.3,1.6,.5,1)}
+@keyframes caer2{from{transform:translateY(-60px) scale(.5);opacity:0}}
+.exito h3{color:var(--azul);font-size:20px;margin:8px 0}
+.exito p{color:var(--suave);font-size:14px;line-height:1.5}
+.compartir{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.compartir a{text-decoration:none;padding:11px 16px;border-radius:12px;font-weight:700;font-size:14px;color:#fff}
+.fb{background:#1877F2}.wa{background:#25D366}
+
+/* ---------- Celular ---------- */
+@media (max-width:860px){
+  .top{padding:12px 14px;gap:12px}
+  .logos img{height:34px}
+  .stats{padding:10px 12px;gap:8px}
+  .stat{min-width:0;padding:6px 10px;gap:8px}
+  .stat .ico{font-size:20px}.stat b{font-size:20px}.stat small{font-size:10px}
+  .panel{position:absolute;z-index:800;left:0;top:0;bottom:0;width:86%;max-width:340px;transform:translateX(-105%);transition:transform .3s;box-shadow:var(--sombra)}
+  .panel.ver{transform:none}
+  .btn-panel{display:block}
+  .app{min-height:62vh}
+  .modal{padding:0;align-items:flex-end}
+  .caja{border-radius:22px 22px 0 0;max-height:96vh}
+  .fila2{grid-template-columns:1fr}
+  #cta{font-size:16px;padding:14px 24px}
+}
+@media (max-width:480px){ .logos{padding:5px 8px;gap:8px} .logos img{height:28px} .titulos p{display:none} }
+</style>
+</head>
+<body>
+
+<div id="demo" hidden>🧪 Modo demostración: datos de ejemplo. Al pegar la URL de Apps Script en <b>config.js</b> se usan los registros reales.</div>
+
+<header class="top">
+  <div class="logos" id="logos"></div>
+  <div class="titulos">
+    <h1 id="titulo">Halcones por el mundo</h1>
+    <p id="lema">¿Hasta dónde ha volado tu halcón?</p>
+  </div>
+</header>
+
+<section class="stats">
+  <div class="stat"><span class="ico">🦅</span><div><b id="nTotal">0</b><small>Halcones</small></div></div>
+  <div class="stat"><span class="ico">🌎</span><div><b id="nPaises">0</b><small>Países</small></div></div>
+  <div class="stat"><span class="ico">📍</span><div><b id="nCiudades">0</b><small>Ciudades</small></div></div>
+</section>
+
+<main class="app">
+  <aside class="panel" id="panel">
+    <div>
+      <h3>🔎 Explorar</h3>
+      <div class="campo"><label for="fBuscar">Buscar por nombre</label><input id="fBuscar" type="search" placeholder="Escribe un nombre…"></div>
+      <div class="campo"><label for="fCarrera">Carrera</label><select id="fCarrera"><option value="">Todas las carreras</option></select></div>
+      <div class="campo"><label for="fDecada">Generación</label><select id="fDecada"><option value="">Todas las generaciones</option></select></div>
+      <button class="lnk" id="fLimpiar">Limpiar filtros</button>
+    </div>
+    <div>
+      <h3>🏆 Halcones por país</h3>
+      <ul class="rank" id="rank"><li class="vacio">Cargando…</li></ul>
+    </div>
+    <div>
+      <h3>✨ Recién llegados</h3>
+      <ul class="ult" id="ult"></ul>
+    </div>
+  </aside>
+  <div class="mapa-wrap">
+    <div id="mapa"></div>
+    <button class="btn-panel" id="btnPanel">☰ Explorar</button>
+  </div>
+</main>
+
+<div class="pie">Mapa: © OpenStreetMap · © CARTO · Búsqueda de lugares: Nominatim / OpenStreetMap · <span id="pieInst">Instituto Tecnológico de Tapachula</span> · <a href="#" id="pieAviso">Aviso de privacidad</a></div>
+
+<button id="cta">🦅 ¡Marca dónde estás!</button>
+<div id="toast"></div>
+
+<!-- ================= Ventana de registro ================= -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitulo">
+  <div class="caja">
+    <div class="caja-top">
+      <h2 id="mTitulo">¡Hola, halcón! 🦅</h2>
+      <p>Marca dónde te encuentras y aparece en el mapa.</p>
+      <button class="cerrar" id="mCerrar" aria-label="Cerrar">✕</button>
+      <div class="pasos" id="pasos"><i class="on"></i><i></i><i></i></div>
+    </div>
+    <div class="caja-cuerpo">
+      <!-- Paso 1 -->
+      <div class="paso on" data-paso="1">
+        <h4>1 · Tus datos</h4>
+        <div class="campo"><label for="rNombre">Nombre completo *</label><input id="rNombre" maxlength="80" autocomplete="name" placeholder="Como quieres que aparezca en el mapa"></div>
+        <div class="fila2">
+          <div class="campo"><label for="rCarrera">Carrera *</label><select id="rCarrera"></select></div>
+          <div class="campo"><label for="rGen">Año de egreso *</label><select id="rGen"></select></div>
+        </div>
+        <div class="campo" id="campoOtra" hidden><label for="rOtra">¿Cuál carrera?</label><input id="rOtra" maxlength="80"></div>
+        <div class="campo"><label for="rOcupacion">¿A qué te dedicas? (opcional)</label><input id="rOcupacion" maxlength="120" placeholder="Ej. Ingeniera de proyectos en una constructora"></div>
+        <div class="campo"><label for="rCorreo">Correo (opcional, no se publica)</label><input id="rCorreo" type="email" maxlength="100" autocomplete="email" placeholder="Para que el Tec pueda mantenerse en contacto"></div>
+      </div>
+      <!-- Paso 2 -->
+      <div class="paso" data-paso="2">
+        <h4>2 · ¿Dónde estás ahora?</h4>
+        <p class="ayuda">Escribe tu ciudad, usa tu ubicación o toca el mapa. Solo se muestra la ciudad, nunca tu domicilio.</p>
+        <div class="busca campo" style="flex-direction:row">
+          <input id="rLugar" placeholder="Ej. Monterrey, Madrid, Houston…" enterkeyhint="search">
+          <button class="btn btn-az" id="rBuscar">Buscar</button>
+        </div>
+        <ul class="res" id="rRes"></ul>
+        <button class="btn btn-bl" id="rGeo" style="width:100%">📍 Usar mi ubicación actual</button>
+        <div id="miniMapa"></div>
+        <div class="estado" id="rEstado"></div>
+        <div class="elegido" id="rElegido"></div>
+      </div>
+      <!-- Paso 3 -->
+      <div class="paso" data-paso="3">
+        <h4>3 · Tu foto y un mensaje</h4>
+        <div class="foto-sel">
+          <div class="foto-prev" id="rFotoPrev">🦅</div>
+          <div>
+            <button class="btn btn-bl" id="rFotoBtn">📷 Elegir foto (opcional)</button>
+            <input type="file" id="rFoto" accept="image/*" hidden>
+            <div class="ayuda" style="margin:6px 0 0">Se recorta en círculo y se reduce de tamaño.</div>
+            <button class="lnk" id="rFotoQuitar" hidden style="margin-top:4px">Quitar foto</button>
+          </div>
+        </div>
+        <div class="campo"><label for="rMensaje">Un mensaje para la comunidad halcón (opcional)</label><textarea id="rMensaje" rows="3" maxlength="200" placeholder="¡Saludos a mi generación!"></textarea></div>
+        <div class="cuenta"><span id="rCuenta">0</span>/200</div>
+        <label class="check"><input type="checkbox" id="rAcepto"><span>Acepto que mi nombre, carrera, año de egreso, ciudad, ocupación, foto y mensaje se muestren públicamente en este mapa. <button class="lnk" id="rVerAviso" type="button">Leer aviso de privacidad</button></span></label>
+        <div class="aviso" id="rAviso"></div>
+        <div class="trampa" aria-hidden="true"><label>No llenar <input id="rWeb" tabindex="-1" autocomplete="off"></label></div>
+      </div>
+      <!-- Éxito -->
+      <div class="paso" data-paso="4">
+        <div class="exito">
+          <div class="big">🦅</div>
+          <h3>¡Gracias, halcón!</h3>
+          <p id="exitoTxt">Recibimos tu registro. En cuanto lo revisemos aparecerás en el mapa.<br>¡Invita a tu generación a marcar dónde está!</p>
+          <div class="compartir">
+            <a class="fb" id="shFb" target="_blank" rel="noopener">Compartir en Facebook</a>
+            <a class="wa" id="shWa" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+          </div>
+        </div>
+      </div>
+      <div class="error" id="rError"></div>
+    </div>
+    <div class="caja-pie" id="cajaPie">
+      <button class="btn btn-bl" id="mAtras">Atrás</button>
+      <button class="btn btn-az" id="mSig">Siguiente</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
+<script src="config.js"></script>
+<script src="demo.js"></script>
+<script>
+(function(){
+'use strict';
+const CFG = window.HALCONES_CONFIG || {};
+const DEMO = !CFG.API_URL || /PEGA_AQUI/.test(CFG.API_URL);
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const urlPublica = () => CFG.URL_PUBLICA || location.href.split(/[?#]/)[0];
+
+/* ---------- Textos e identidad ---------- */
+if (DEMO) $('#demo').hidden = false;
+const tit = CFG.TITULO || 'Halcones por el mundo';
+$('#titulo').innerHTML = esc(tit).replace(/(mundo)$/i, '<span>$1</span>');
+$('#lema').textContent = CFG.LEMA || '';
+$('#pieInst').textContent = CFG.INSTITUCION || '';
+[[CFG.LOGO_TECNM, 'TecNM'], [CFG.LOGO_ITT, 'IT<br>Tapachula']].forEach(([src, alt]) => {
+  const img = new Image(); img.alt = alt.replace('<br>', ' ');
+  img.onerror = () => { const d = document.createElement('div'); d.className = 'logo-txt'; d.innerHTML = alt; img.replaceWith(d); };
+  img.src = src; $('#logos').appendChild(img);
+});
+
+/* ---------- Comunicación con el servidor ---------- */
+async function apiGet(params){
+  const r = await fetch(CFG.API_URL + '?' + new URLSearchParams(params), { redirect: 'follow' });
+  return r.json();
+}
+async function apiPost(body){
+  const r = await fetch(CFG.API_URL, { method: 'POST', body: JSON.stringify(body), redirect: 'follow' });
+  return r.json();
+}
+let demoData = (window.HALCONES_DEMO || []).filter(r => r.estatus === 'aprobado');
+async function obtenerRegistros(){
+  if (DEMO) return demoData.slice();
+  const j = await apiGet({ accion: 'listar', t: Date.now() });
+  if (!j.ok) throw new Error(j.error || 'Error');
+  return j.registros || [];
+}
+const fotos = {};
+async function obtenerFoto(id){
+  if (id in fotos) return fotos[id];
+  if (DEMO) return (fotos[id] = (demoData.find(r => r.id === id) || {}).fotoData || '');
+  try { const j = await apiGet({ accion: 'foto', id }); fotos[id] = j.foto || ''; } catch(e) { fotos[id] = ''; }
+  return fotos[id];
+}
+
+/* ---------- Mapa ---------- */
+const movil = matchMedia('(max-width:860px)').matches;
+const mapa = L.map('mapa', { worldCopyJump: true, minZoom: 2, zoomControl: !movil }).setView(movil ? [18, -92] : [22, -50], movil ? 3 : 3);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+  subdomains: 'abcd', maxZoom: 18
+}).addTo(mapa);
+const grupo = L.markerClusterGroup({
+  showCoverageOnHover: false, maxClusterRadius: 45, spiderfyOnMaxZoom: true,
+  iconCreateFunction: c => L.divIcon({ html: '<div class="cl"><span>' + c.getChildCount() + '</span></div>', className: 'cl-wrap', iconSize: [44, 44] })
+}).addTo(mapa);
+
+const iconoInterior = CFG.ICONO_PIN ? '<img src="' + esc(CFG.ICONO_PIN) + '" alt="">' : '🦅';
+function icono(animar){
+  return L.divIcon({
+    className: 'pin-wrap' + (animar ? ' drop' : ''),
+    html: '<div class="pin"><div class="pin-in">' + iconoInterior + '</div></div><div class="pulso"></div>',
+    iconSize: [38, 48], iconAnchor: [19, 46], popupAnchor: [0, -42]
+  });
+}
+const iniciales = n => String(n || '').split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
+function tarjeta(r){
+  const lugar = [r.ciudad, r.region && r.region !== r.ciudad ? r.region : '', r.pais].filter(Boolean).join(', ');
+  return '<div class="pp"><div class="pp-foto" data-foto="' + esc(r.id) + '">' + esc(iniciales(r.nombre)) + '</div>' +
+    '<div class="pp-nom">' + esc(r.nombre) + '</div>' +
+    '<div class="pp-car">' + esc(r.carrera) + ' · Generación ' + esc(r.generacion) + '</div>' +
+    '<div class="pp-lug">📍 ' + esc(lugar) + '</div>' +
+    (r.ocupacion ? '<div class="pp-ocu">💼 ' + esc(r.ocupacion) + '</div>' : '') +
+    (r.mensaje ? '<div class="pp-msg">“' + esc(r.mensaje) + '”</div>' : '') + '</div>';
+}
+mapa.on('popupopen', async e => {
+  const el = e.popup.getElement().querySelector('[data-foto]');
+  if (!el) return;
+  const id = el.getAttribute('data-foto');
+  const r = todos.find(x => x.id === id);
+  if (!r || !r.foto) return;
+  const f = await obtenerFoto(id);
+  if (f) el.innerHTML = '<img src="' + f + '" alt="">';
+});
+
+/* ---------- Datos, filtros y dibujo ---------- */
+let todos = [], marcadores = {};
+const fBuscar = $('#fBuscar'), fCarrera = $('#fCarrera'), fDecada = $('#fDecada');
+const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function pasaFiltro(r){
+  if (fCarrera.value && r.carrera !== fCarrera.value) return false;
+  if (fDecada.value && Math.floor(Number(r.generacion) / 10) * 10 !== Number(fDecada.value)) return false;
+  if (fBuscar.value.trim() && !norm(r.nombre).includes(norm(fBuscar.value.trim()))) return false;
+  return true;
+}
+function llenarFiltros(){
+  const carreras = [...new Set(todos.map(r => r.carrera))].sort((a, b) => a.localeCompare(b, 'es'));
+  const decadas = [...new Set(todos.map(r => Math.floor(Number(r.generacion) / 10) * 10))].filter(Boolean).sort();
+  const vc = fCarrera.value, vd = fDecada.value;
+  fCarrera.innerHTML = '<option value="">Todas las carreras</option>' + carreras.map(c => '<option>' + esc(c) + '</option>').join('');
+  fDecada.innerHTML = '<option value="">Todas las generaciones</option>' + decadas.map(d => '<option value="' + d + '">Generaciones ' + d + 's</option>').join('');
+  fCarrera.value = vc; fDecada.value = vd;
+}
+function crearMarcador(r, animar){
+  const m = L.marker([r.lat, r.lng], { icon: icono(animar), title: r.nombre });
+  m.bindPopup(() => tarjeta(r), { maxWidth: 280 });
+  marcadores[r.id] = m;
+  return m;
+}
+let temporizadores = [];
+function dibujar(animar){
+  temporizadores.forEach(clearTimeout); temporizadores = [];
+  grupo.clearLayers(); marcadores = {};
+  const lista = todos.filter(pasaFiltro).sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+  if (!animar) {
+    grupo.addLayers(lista.map(r => crearMarcador(r, false)));
+  } else {
+    const paso = Math.max(25, Math.min(140, 3200 / Math.max(lista.length, 1)));
+    lista.forEach((r, i) => temporizadores.push(setTimeout(() => grupo.addLayer(crearMarcador(r, true)), 400 + i * paso)));
+  }
+  actualizarResumen(lista, animar);
+}
+function contar(lista){
+  return {
+    total: lista.length,
+    paises: new Set(lista.map(r => r.cc || r.pais)).size,
+    ciudades: new Set(lista.map(r => norm(r.ciudad) + '|' + (r.cc || r.pais))).size
+  };
+}
+function animarNumero(el, hasta, ms){
+  const desde = Number(el.textContent.replace(/\D/g, '')) || 0;
+  if (desde === hasta) { el.textContent = hasta.toLocaleString('es-MX'); return; }
+  const t0 = performance.now();
+  (function f(t){ const p = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(desde + (hasta - desde) * e).toLocaleString('es-MX');
+    if (p < 1) requestAnimationFrame(f); })(t0);
+}
+function actualizarResumen(lista, animar){
+  const c = contar(lista), ms = animar ? 3200 : 600;
+  animarNumero($('#nTotal'), c.total, ms); animarNumero($('#nPaises'), c.paises, ms); animarNumero($('#nCiudades'), c.ciudades, ms);
+  // ranking por país
+  const porPais = {};
+  lista.forEach(r => { const k = r.cc || r.pais; (porPais[k] = porPais[k] || { cc: r.cc, pais: r.pais, n: 0 }).n++; });
+  const top = Object.values(porPais).sort((a, b) => b.n - a.n).slice(0, 12);
+  const max = top.length ? top[0].n : 1;
+  $('#rank').innerHTML = top.length ? top.map(p =>
+    '<li data-cc="' + esc(p.cc || p.pais) + '">' +
+      (p.cc ? '<img src="https://flagcdn.com/w40/' + esc(p.cc.toLowerCase()) + '.png" alt="" onerror="this.style.visibility=\'hidden\'">' : '<span></span>') +
+      '<div><div class="nm">' + esc(p.pais) + '</div><div class="bar"><i style="width:' + (p.n / max * 100) + '%"></i></div></div>' +
+      '<span class="n">' + p.n + '</span></li>').join('') : '<li class="vacio">Aún no hay halcones con estos filtros.</li>';
+  // últimos registrados
+  const ult = lista.slice().sort((a, b) => String(b.fecha).localeCompare(String(a.fecha))).slice(0, 6);
+  $('#ult').innerHTML = ult.map(r => '<li data-id="' + esc(r.id) + '"><b>' + esc(r.nombre) + '</b><span>📍 ' + esc(r.ciudad) + ', ' + esc(r.pais) + '</span></li>').join('') ||
+    '<li class="vacio" style="border:none;background:none">¡Sé el primero!</li>';
+}
+$('#rank').addEventListener('click', e => {
+  const li = e.target.closest('li[data-cc]'); if (!li) return;
+  const cc = li.dataset.cc;
+  const pts = todos.filter(r => pasaFiltro(r) && (r.cc || r.pais) === cc).map(r => [r.lat, r.lng]);
+  if (pts.length) mapa.fitBounds(L.latLngBounds(pts).pad(0.4), { maxZoom: 7 });
+  cerrarPanelMovil();
+});
+$('#ult').addEventListener('click', e => { const li = e.target.closest('li[data-id]'); if (li) irA(li.dataset.id); });
+function irA(id){
+  const m = marcadores[id]; if (!m) return;
+  cerrarPanelMovil();
+  grupo.zoomToShowLayer(m, () => m.openPopup());
+}
+let tf;
+[fCarrera, fDecada].forEach(s => s.addEventListener('change', () => dibujar(false)));
+fBuscar.addEventListener('input', () => { clearTimeout(tf); tf = setTimeout(() => dibujar(false), 250); });
+$('#fLimpiar').addEventListener('click', () => { fBuscar.value = ''; fCarrera.value = ''; fDecada.value = ''; dibujar(false); });
+$('#btnPanel').addEventListener('click', () => $('#panel').classList.toggle('ver'));
+function cerrarPanelMovil(){ $('#panel').classList.remove('ver'); }
+mapa.on('click', cerrarPanelMovil);
+
+/* ---------- Aviso emergente ---------- */
+let tt;
+function aviso(html, accion){
+  const t = $('#toast');
+  t.innerHTML = '<span>' + html + '</span>' + (accion ? '<button>Ver</button>' : '');
+  if (accion) t.querySelector('button').onclick = () => { accion(); t.classList.remove('ver'); };
+  t.classList.add('ver'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('ver'), 6000);
+}
+
+/* ---------- Carga inicial y refresco ---------- */
+async function cargar(){
+  try {
+    todos = await obtenerRegistros();
+    llenarFiltros(); dibujar(true);
+    const h = new URLSearchParams(location.search).get('h');
+    if (h) setTimeout(() => irA(h), 4200);
+  } catch (e) {
+    $('#rank').innerHTML = '<li class="vacio">No se pudo cargar el mapa. Revisa tu conexión e intenta de nuevo.</li>';
+  }
+}
+async function refrescar(){
+  if (document.hidden) return;
+  try {
+    const nuevos = await obtenerRegistros();
+    const ids = new Set(todos.map(r => r.id));
+    const llegados = nuevos.filter(r => !ids.has(r.id));
+    const vigentes = new Set(nuevos.map(r => r.id));
+    const quitados = todos.some(r => !vigentes.has(r.id));
+    todos = nuevos;
+    if (quitados) { llenarFiltros(); dibujar(false); return; }
+    if (!llegados.length) return;
+    llenarFiltros();
+    llegados.forEach((r, i) => setTimeout(() => { if (pasaFiltro(r)) grupo.addLayer(crearMarcador(r, true)); }, i * 500));
+    actualizarResumen(todos.filter(pasaFiltro), false);
+    const r = llegados[llegados.length - 1];
+    aviso(llegados.length === 1 ? '🦅 ¡Nuevo halcón en ' + esc(r.ciudad) + ', ' + esc(r.pais) + '!' : '🦅 ¡' + llegados.length + ' halcones nuevos en el mapa!', () => irA(r.id));
+  } catch (e) {}
+}
+cargar();
+setInterval(refrescar, Math.max(30, CFG.REFRESCO_SEG || 90) * 1000);
+
+/* =================== REGISTRO =================== */
+const modal = $('#modal');
+let paso = 1, lugar = null, fotoData = '', miniMapa = null, miniMarca = null;
+const anioActual = new Date().getFullYear();
+$('#rCarrera').innerHTML = '<option value="">Selecciona…</option>' + (CFG.CARRERAS || []).map(c => '<option>' + esc(c) + '</option>').join('') + '<option value="__otra">Otra…</option>';
+let opG = '<option value="">Selecciona…</option>';
+for (let a = anioActual; a >= (CFG.AÑO_INICIO || 1980); a--) opG += '<option>' + a + '</option>';
+$('#rGen').innerHTML = opG;
+$('#rCarrera').addEventListener('change', e => { $('#campoOtra').hidden = e.target.value !== '__otra'; });
+$('#rMensaje').addEventListener('input', e => { $('#rCuenta').textContent = e.target.value.length; });
+
+const textoAviso = '<b>Aviso de privacidad simplificado.</b> El ' + esc(CFG.INSTITUCION || 'Instituto Tecnológico de Tapachula') +
+  ', a través de su Departamento de Comunicación y Difusión, es responsable de los datos que proporcionas en este formulario. ' +
+  'Tu nombre, carrera, año de egreso, ciudad, ocupación, foto y mensaje se usarán para mostrarte en este mapa público de egresados y para estadísticas institucionales. ' +
+  'Tu correo es opcional, no se publica y solo se usará para el seguimiento de egresados del Instituto. Tu ubicación se guarda a nivel ciudad; nunca se guarda tu domicilio. ' +
+  'Todo registro se revisa antes de publicarse. Puedes pedir en cualquier momento la corrección o el retiro de tus datos escribiendo a <b>' + esc(CFG.CORREO_CONTACTO || '') + '</b>.';
+$('#rAviso').innerHTML = textoAviso;
+$('#rVerAviso').addEventListener('click', e => { e.preventDefault(); $('#rAviso').classList.toggle('ver'); });
+$('#pieAviso').addEventListener('click', e => { e.preventDefault(); abrir(); irPaso(3); $('#rAviso').classList.add('ver'); });
+
+function abrir(){
+  modal.classList.add('ver'); document.body.style.overflow = 'hidden';
+  if (paso === 4) reiniciar();
+  setTimeout(() => $('#rNombre').focus(), 200);
+}
+function cerrar(){ modal.classList.remove('ver'); document.body.style.overflow = ''; }
+$('#cta').addEventListener('click', abrir);
+$('#mCerrar').addEventListener('click', cerrar);
+modal.addEventListener('click', e => { if (e.target === modal) cerrar(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('ver')) cerrar(); });
+
+function error(t){ $('#rError').textContent = t || ''; }
+function irPaso(n){
+  paso = n; error('');
+  document.querySelectorAll('.paso').forEach(p => p.classList.toggle('on', Number(p.dataset.paso) === n));
+  document.querySelectorAll('#pasos i').forEach((b, i) => b.classList.toggle('on', i < n));
+  $('#mAtras').style.visibility = (n === 1 || n === 4) ? 'hidden' : 'visible';
+  const sig = $('#mSig');
+  sig.textContent = n === 3 ? 'Enviar 🦅' : n === 4 ? 'Ver el mapa' : 'Siguiente';
+  sig.className = 'btn ' + (n === 3 ? 'btn-oro' : 'btn-az');
+  if (n === 2) setTimeout(iniciarMiniMapa, 50);
+}
+function validar(n){
+  if (n === 1) {
+    if ($('#rNombre').value.trim().split(/\s+/).length < 2) return 'Escribe tu nombre y al menos un apellido.';
+    if (!$('#rCarrera').value) return 'Selecciona tu carrera.';
+    if ($('#rCarrera').value === '__otra' && $('#rOtra').value.trim().length < 3) return 'Escribe el nombre de tu carrera.';
+    if (!$('#rGen').value) return 'Selecciona tu año de egreso.';
+    const c = $('#rCorreo').value.trim();
+    if (c && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) return 'Revisa tu correo (o déjalo vacío).';
+  }
+  if (n === 2 && !lugar) return 'Elige tu ciudad: búscala, usa tu ubicación o toca el mapa.';
+  if (n === 3 && !$('#rAcepto').checked) return 'Para aparecer en el mapa necesitamos tu autorización (casilla de arriba).';
+  return '';
+}
+$('#mAtras').addEventListener('click', () => irPaso(Math.max(1, paso - 1)));
+$('#mSig').addEventListener('click', async () => {
+  if (paso === 4) { cerrar(); return; }
+  const e = validar(paso); if (e) { error(e); return; }
+  if (paso < 3) { irPaso(paso + 1); return; }
+  for (const n of [1, 2]) { const en = validar(n); if (en) { irPaso(n); error(en); return; } }
+  await enviar();
+});
+
+/* ---------- Ubicación (OpenStreetMap / Nominatim) ---------- */
+const NOM = 'https://nominatim.openstreetmap.org';
+let ultimaConsulta = 0;
+async function nominatim(ruta){
+  const espera = 1100 - (Date.now() - ultimaConsulta);   // política de uso: máx. 1 consulta por segundo
+  if (espera > 0) await new Promise(r => setTimeout(r, espera));
+  ultimaConsulta = Date.now();
+  const r = await fetch(NOM + ruta);
+  if (!r.ok) throw new Error('Servicio de mapas ocupado');
+  return r.json();
+}
+function estado(t){ $('#rEstado').textContent = t || ''; }
+function iniciarMiniMapa(){
+  if (miniMapa) { miniMapa.invalidateSize(); return; }
+  miniMapa = L.map('miniMapa', { worldCopyJump: true, minZoom: 1, attributionControl: false }).setView([20, -60], 1);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxZoom: 12 }).addTo(miniMapa);
+  miniMapa.on('click', e => elegirPunto(e.latlng.lat, L.Util.wrapNum(e.latlng.lng, [-180, 180], true)));
+}
+async function buscarLugar(){
+  const q = $('#rLugar').value.trim();
+  if (q.length < 3) { error('Escribe al menos 3 letras.'); return; }
+  error(''); estado('Buscando…'); $('#rRes').innerHTML = '';
+  try {
+    const j = await nominatim('/search?format=jsonv2&limit=6&addressdetails=1&accept-language=es&q=' + encodeURIComponent(q));
+    estado(j.length ? 'Toca tu ciudad:' : 'No encontramos ese lugar. Prueba con otro nombre o toca el mapa.');
+    $('#rRes').innerHTML = j.map((x, i) => '<li data-i="' + i + '">📍 ' + esc(x.display_name) + '</li>').join('');
+    $('#rRes').onclick = ev => { const li = ev.target.closest('li'); if (!li) return; const x = j[li.dataset.i]; $('#rRes').innerHTML = ''; elegirPunto(+x.lat, +x.lon); };
+  } catch (e) { estado(''); error('No se pudo buscar en este momento. Intenta de nuevo o toca el mapa.'); }
+}
+$('#rBuscar').addEventListener('click', e => { e.preventDefault(); buscarLugar(); });
+$('#rLugar').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); buscarLugar(); } });
+$('#rGeo').addEventListener('click', () => {
+  if (!navigator.geolocation) { error('Tu navegador no permite obtener la ubicación. Escribe tu ciudad.'); return; }
+  estado('Obteniendo tu ubicación…');
+  navigator.geolocation.getCurrentPosition(p => elegirPunto(p.coords.latitude, p.coords.longitude),
+    () => { estado(''); error('No pudimos obtener tu ubicación. Escribe tu ciudad o toca el mapa.'); },
+    { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 });
+});
+// Siempre se "ajusta" a la ciudad (zoom 10): nunca se guarda una dirección exacta.
+async function elegirPunto(lat, lng){
+  error(''); estado('Ubicando tu ciudad…');
+  try {
+    const j = await nominatim('/reverse?format=jsonv2&zoom=10&addressdetails=1&accept-language=es&lat=' + lat.toFixed(5) + '&lon=' + lng.toFixed(5));
+    if (!j || j.error || !j.address) { estado(''); error('Ese punto no corresponde a una ciudad. Elige un lugar en tierra firme.'); return; }
+    const a = j.address;
+    lugar = {
+      ciudad: a.city || a.town || a.village || a.municipality || a.county || a.state_district || a.state || '',
+      region: a.state || a.region || a.province || a.county || '',
+      pais: a.country || '', cc: (a.country_code || '').toUpperCase(),
+      lat: Math.round(Number(j.lat) * 1000) / 1000, lng: Math.round(Number(j.lon) * 1000) / 1000
+    };
+    if (!lugar.ciudad || !lugar.pais) { lugar = null; estado(''); error('No identificamos la ciudad. Prueba escribiéndola.'); return; }
+    estado('');
+    const el = $('#rElegido');
+    el.style.display = 'block';
+    el.innerHTML = '✅ ' + esc([lugar.ciudad, lugar.region !== lugar.ciudad ? lugar.region : '', lugar.pais].filter(Boolean).join(', '));
+    iniciarMiniMapa();
+    if (miniMarca) miniMarca.setLatLng([lugar.lat, lugar.lng]); else miniMarca = L.marker([lugar.lat, lugar.lng], { icon: icono(true) }).addTo(miniMapa);
+    miniMapa.setView([lugar.lat, lugar.lng], 6);
+  } catch (e) { estado(''); error('No se pudo ubicar en este momento. Intenta de nuevo.'); }
+}
+
+/* ---------- Foto ---------- */
+$('#rFotoBtn').addEventListener('click', () => $('#rFoto').click());
+$('#rFotoQuitar').addEventListener('click', () => { fotoData = ''; $('#rFotoPrev').innerHTML = '🦅'; $('#rFotoQuitar').hidden = true; $('#rFoto').value = ''; });
+$('#rFoto').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (!/^image\//.test(f.type)) { error('El archivo debe ser una imagen.'); return; }
+  try {
+    fotoData = await comprimir(f);
+    $('#rFotoPrev').innerHTML = '<img src="' + fotoData + '" alt="">';
+    $('#rFotoQuitar').hidden = false; error('');
+  } catch (x) { error('No se pudo leer esa imagen. Prueba con otra (JPG o PNG).'); }
+});
+function comprimir(file){
+  return new Promise((ok, mal) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let lado = 256, q = 0.82, d = '';
+      const s = Math.min(img.naturalWidth, img.naturalHeight);
+      const c = document.createElement('canvas'), x = c.getContext('2d');
+      do {
+        c.width = c.height = lado;
+        x.fillStyle = '#fff'; x.fillRect(0, 0, lado, lado);
+        x.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, lado, lado);
+        d = c.toDataURL('image/jpeg', q);
+        if (q > 0.5) q -= 0.08; else { lado = Math.round(lado * 0.8); q = 0.7; }
+      } while (d.length > 44000 && lado > 96);
+      ok(d);
+    };
+    img.onerror = mal; img.src = url;
+  });
+}
+
+/* ---------- Envío ---------- */
+async function enviar(){
+  const btn = $('#mSig'); btn.disabled = true; btn.textContent = 'Enviando…';
+  const carrera = $('#rCarrera').value === '__otra' ? $('#rOtra').value.trim() : $('#rCarrera').value;
+  const datos = {
+    accion: 'registrar', nombre: $('#rNombre').value.trim(), carrera, generacion: Number($('#rGen').value),
+    ocupacion: $('#rOcupacion').value.trim(), correo: $('#rCorreo').value.trim(),
+    ciudad: lugar.ciudad, region: lugar.region, pais: lugar.pais, cc: lugar.cc, lat: lugar.lat, lng: lugar.lng,
+    mensaje: $('#rMensaje').value.trim(), foto: fotoData, consentimiento: true, web: $('#rWeb').value
+  };
+  try {
+    let j;
+    if (DEMO) {
+      await new Promise(r => setTimeout(r, 700));
+      const nuevo = Object.assign({ id: 'demo-n' + Date.now(), fecha: new Date().toISOString().slice(0, 10), foto: !!fotoData, fotoData }, datos);
+      demoData.push(nuevo); j = { ok: true };
+      setTimeout(refrescar, 900);
+      $('#exitoTxt').innerHTML = '<b>Modo demostración:</b> tu pin aparece de inmediato. Con el servidor real, el registro queda <b>pendiente</b> hasta que lo apruebes en el panel.';
+    } else {
+      j = await apiPost(datos);
+    }
+    if (!j.ok) throw new Error(j.error || 'No se pudo registrar.');
+    try { localStorage.setItem('halcon_registrado', '1'); } catch (x) {}
+    const u = urlPublica();
+    $('#shFb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(u);
+    $('#shWa').href = 'https://wa.me/?text=' + encodeURIComponent('🦅 ¡Me registré en ' + (CFG.TITULO || 'Halcones por el mundo') + ' del Tec de Tapachula! Marca tú también dónde estás: ' + u);
+    irPaso(4);
+  } catch (e) {
+    error(e.message === 'Failed to fetch' ? 'Sin conexión con el servidor. Revisa tu internet e intenta de nuevo.' : e.message);
+  } finally { btn.disabled = false; if (paso === 3) btn.textContent = 'Enviar 🦅'; }
+}
+function reiniciar(){
+  ['#rNombre', '#rOtra', '#rOcupacion', '#rCorreo', '#rLugar', '#rMensaje'].forEach(s => $(s).value = '');
+  $('#rCarrera').value = ''; $('#rGen').value = ''; $('#campoOtra').hidden = true; $('#rAcepto').checked = false;
+  $('#rCuenta').textContent = '0'; $('#rElegido').style.display = 'none'; $('#rRes').innerHTML = '';
+  lugar = null; fotoData = ''; $('#rFotoPrev').innerHTML = '🦅'; $('#rFotoQuitar').hidden = true;
+  if (miniMarca) { miniMarca.remove(); miniMarca = null; }
+  irPaso(1);
+}
+irPaso(1);
+})();
+</script>
+</body>
+</html>
