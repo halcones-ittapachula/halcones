@@ -58,6 +58,7 @@ input,select,textarea{font-family:inherit;font-size:16px}
 .rank{list-style:none;display:flex;flex-direction:column;gap:6px}
 .rank li{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;cursor:pointer;transition:background .15s}
 .rank li:hover{background:var(--fondo)}
+.rank li.vacio{display:block;cursor:default}.rank li.vacio:hover{background:none}
 .rank img{width:24px;height:16px;object-fit:cover;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
 .rank .nm{font-size:14px;font-weight:600}
 .rank .bar{grid-column:2/3;height:5px;background:var(--fondo);border-radius:9px;overflow:hidden;margin-top:3px}
@@ -305,8 +306,8 @@ input,select,textarea{font-family:inherit;font-size:16px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
-<script src="config.js"></script>
-<script src="demo.js"></script>
+<script src="config.js?v=20261218b"></script>
+<script src="demo.js?v=20261218b"></script>
 <script>
 (function(){
 'use strict';
