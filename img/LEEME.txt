@@ -1,0 +1,10 @@
+Copia aquí los logotipos con estos nombres exactos:
+
+  logo-tecnm.png        (Tecnológico Nacional de México, va primero)
+  logo-ittapachula.png  (Instituto Tecnológico de Tapachula, va segundo)
+
+Opcionales:
+  totli.png             (imagen del halcón para los pines; actívala en config.js → ICONO_PIN)
+  portada.png           (imagen 1200x630 generada en el panel, para la vista previa en Facebook)
+
+Puedes borrar este archivo.
