@@ -57,6 +57,10 @@ input,select{font-family:inherit;font-size:15px}
 .acc .btn{padding:8px 12px;font-size:13px;flex:1}
 .ok{background:#dcfce7;color:#166534}.no{background:#fee2e2;color:#991b1b}.del{background:var(--fondo);color:var(--suave);flex:0!important}
 .vacio{color:var(--suave);text-align:center;padding:40px;grid-column:1/-1}
+.auto{font-size:12px;color:var(--suave);font-weight:600;white-space:nowrap}
+.auto.pulso{color:var(--ok)}
+.card.nuevo{animation:nuevo 2.5s ease-out}
+@keyframes nuevo{0%{box-shadow:0 0 0 4px var(--oro2)}100%{box-shadow:0 2px 10px rgba(14,34,72,.06)}}
 /* generador */
 .gen{display:grid;grid-template-columns:340px 1fr;gap:20px;align-items:start}
 .opc{background:#fff;border-radius:16px;padding:18px;box-shadow:0 2px 10px rgba(14,34,72,.06);display:flex;flex-direction:column;gap:12px}
@@ -100,6 +104,7 @@ input,select{font-family:inherit;font-size:15px}
     <div class="barra">
       <input id="buscar" type="search" placeholder="Buscar por nombre, carrera, ciudad o país…">
       <button class="btn btn-bl" id="recargar">↻ Actualizar</button>
+      <span class="auto" id="auto">🔄 Se actualiza solo cada 30 s</span>
       <button class="btn btn-bl" id="csv">⬇ Exportar aprobados (CSV)</button>
     </div>
     <div class="grid" id="grid"></div>
@@ -137,8 +142,8 @@ input,select{font-family:inherit;font-size:15px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
-<script src="config.js"></script>
-<script src="demo.js"></script>
+<script src="config.js?v=20261218b"></script>
+<script src="demo.js?v=20261218b"></script>
 <script>
 (function(){
 'use strict';
@@ -178,11 +183,50 @@ $('#salir').addEventListener('click', () => { sessionStorage.removeItem('hpm_cla
 function mostrarPanel(){ $('#vLogin').hidden = true; $('#vPanel').hidden = false; $('#salir').hidden = false; }
 if (clave) cargar().then(mostrarPanel).catch(() => sessionStorage.removeItem('hpm_clave'));
 
+let ocupado = false, idsNuevos = new Set();
 async function cargar(){
   const j = await api({ accion: 'admin_listar' });
   regs = j.registros || [];
-  pintar();
+  pintar(); marcarHora();
 }
+function marcarHora(){
+  const h = new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const e = $('#auto'); e.textContent = '🔄 Se actualiza solo cada 30 s · última: ' + h;
+  e.classList.add('pulso'); setTimeout(() => e.classList.remove('pulso'), 1500);
+  const p = regs.filter(r => r.estatus === 'pendiente').length;
+  document.title = (p ? '(' + p + ') ' : '') + 'Panel · Halcones por el mundo';
+}
+function campanita(){
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    [880, 1320].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = f; o.connect(g); g.connect(ac.destination);
+      const t = ac.currentTime + i * 0.16; g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      o.start(t); o.stop(t + 0.32); });
+  } catch (e) {}
+}
+// Actualización automática cada 30 segundos
+async function autoActualizar(){
+  if ($('#vPanel').hidden || ocupado) return;
+  try {
+    const j = await api({ accion: 'admin_listar' });
+    const nuevos = j.registros || [];
+    const antes = new Set(regs.map(r => r.id));
+    const llegados = nuevos.filter(r => !antes.has(r.id));
+    const firma = l => l.map(r => r.id + ':' + r.estatus).join('|');
+    const cambio = firma(nuevos) !== firma(regs);
+    if (ocupado) return;
+    regs = nuevos;
+    llegados.forEach(r => idsNuevos.add(r.id));
+    if (cambio && tab !== 'imagen') pintar();
+    marcarHora();
+    if (llegados.length) {
+      campanita();
+      toast('🦅 ' + (llegados.length === 1 ? 'Nuevo registro: ' + llegados[0].nombre : llegados.length + ' registros nuevos por revisar'));
+    }
+  } catch (e) { $('#auto').textContent = '⚠ Sin conexión, reintentando…'; }
+}
+setInterval(autoActualizar, 30000);
 $('#recargar').addEventListener('click', () => cargar().then(() => toast('Lista actualizada')).catch(e => toast(e.message)));
 
 /* ---------- Lista ---------- */
@@ -205,7 +249,7 @@ function pintar(){
   if (!lista.length) { g.innerHTML = '<div class="vacio">' + (tab === 'pendiente' ? '🎉 No hay registros pendientes.' : 'Sin registros.') + '</div>'; return; }
   g.innerHTML = lista.map(r => {
     const lug = [r.ciudad, r.region !== r.ciudad ? r.region : '', r.pais].filter(Boolean).join(', ');
-    return '<div class="card ' + esc(r.estatus) + '" data-id="' + esc(r.id) + '">' +
+    return '<div class="card ' + esc(r.estatus) + (idsNuevos.has(r.id) ? ' nuevo' : '') + '" data-id="' + esc(r.id) + '">' +
       '<div class="card-h"><div class="av" data-foto="' + (r.foto ? esc(r.id) : '') + '">' + esc(ini(r.nombre)) + '</div>' +
       '<div><div class="nm">' + esc(r.nombre) + '</div><div class="sub">' + esc(r.carrera) + ' · ' + esc(r.generacion) + '</div></div></div>' +
       '<div class="dato">📍 ' + esc(lug) + '</div>' +
@@ -222,6 +266,7 @@ function pintar(){
       '</div></div>';
   }).join('');
   observarFotos();
+  idsNuevos.clear();
 }
 const fotosCache = {};
 const obs = 'IntersectionObserver' in window ? new IntersectionObserver(ents => ents.forEach(en => {
@@ -241,11 +286,13 @@ $('#grid').addEventListener('click', async e => {
   const r = regs.find(x => x.id === id);
   if (a === 'eliminar' && !confirm('¿Eliminar definitivamente el registro de ' + r.nombre + '? No se puede deshacer.')) return;
   card.querySelectorAll('button').forEach(x => x.disabled = true);
+  ocupado = true;
   try {
     if (a === 'eliminar') { await api({ accion: 'admin_eliminar', id }); regs = regs.filter(x => x.id !== id); toast('Registro eliminado'); }
     else { await api({ accion: 'admin_estatus', id, estatus: a }); r.estatus = a; toast(a === 'aprobado' ? '✅ Aprobado: aparecerá en el mapa en menos de un minuto' : a === 'rechazado' ? 'Registro rechazado' : 'Regresado a pendientes'); }
     pintar();
   } catch (x) { toast(x.message); card.querySelectorAll('button').forEach(y => y.disabled = false); }
+  finally { ocupado = false; marcarHora(); }
 });
 $('#csv').addEventListener('click', () => {
   const cols = ['nombre', 'carrera', 'generacion', 'ciudad', 'region', 'pais', 'ocupacion', 'correo', 'mensaje', 'fecha'];

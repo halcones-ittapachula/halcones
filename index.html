@@ -55,6 +55,8 @@ input,select,textarea{font-family:inherit;font-size:16px}
 .campo label{font-size:12px;font-weight:600;color:var(--suave)}
 .campo input,.campo select,.campo textarea{border:1.5px solid var(--linea);border-radius:10px;padding:10px 12px;background:#fff;color:var(--texto);outline:none;transition:border .15s}
 .campo input:focus,.campo select:focus,.campo textarea:focus{border-color:var(--azul3)}
+.campo input:disabled{background:#eef1f6;color:#98a2b3;cursor:not-allowed;border-style:dashed}
+.campo.inactivo label{color:#98a2b3}
 .lnk{background:none;border:none;color:var(--azul3);font-weight:600;font-size:13px;padding:0}
 .rank{list-style:none;display:flex;flex-direction:column;gap:6px}
 .rank li{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;cursor:pointer;transition:background .15s}
@@ -128,7 +130,8 @@ input,select,textarea{font-family:inherit;font-size:16px}
 .paso{display:none}.paso.on{display:block;animation:fade .3s}
 @keyframes fade{from{opacity:0;transform:translateX(12px)}}
 .paso h4{font-size:15px;color:var(--azul);margin-bottom:12px}
-.fila2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fila2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px}
+.campo input,.campo select,.campo textarea{width:100%;min-width:0}
 .ayuda{font-size:12px;color:var(--suave);margin-top:-4px;margin-bottom:10px}
 .busca{display:flex;gap:8px}
 .busca input{flex:1}
@@ -248,7 +251,7 @@ input,select,textarea{font-family:inherit;font-size:16px}
           <div class="campo"><label for="rCarrera">Carrera *</label><select id="rCarrera"></select></div>
           <div class="campo"><label for="rGen">Año de egreso *</label><select id="rGen"></select></div>
         </div>
-        <div class="campo" id="campoOtra" hidden><label for="rOtra">¿Cuál carrera?</label><input id="rOtra" maxlength="80"></div>
+        <div class="campo" id="campoOtra"><label for="rOtra">¿Cuál carrera? (solo si elegiste «Otra…»)</label><input id="rOtra" maxlength="80" disabled placeholder="Elige «Otra…» en Carrera para escribirla"></div>
         <div class="campo"><label for="rOcupacion">¿A qué te dedicas? (opcional)</label><input id="rOcupacion" maxlength="120" placeholder="Ej. Ingeniera de proyectos en una constructora"></div>
         <div class="campo"><label for="rCorreo">Correo (opcional, no se publica)</label><input id="rCorreo" type="email" maxlength="100" autocomplete="email" placeholder="Para que el Tec pueda mantenerse en contacto"></div>
       </div>
@@ -535,7 +538,14 @@ $('#rCarrera').innerHTML = '<option value="">Selecciona…</option>' + (CFG.CARR
 let opG = '<option value="">Selecciona…</option>';
 for (let a = anioActual; a >= (CFG.AÑO_INICIO || 1980); a--) opG += '<option>' + a + '</option>';
 $('#rGen').innerHTML = opG;
-$('#rCarrera').addEventListener('change', e => { $('#campoOtra').hidden = e.target.value !== '__otra'; });
+function activarOtra(){
+  const on = $('#rCarrera').value === '__otra', inp = $('#rOtra');
+  inp.disabled = !on; $('#campoOtra').classList.toggle('inactivo', !on);
+  inp.placeholder = on ? 'Escribe el nombre de tu carrera' : 'Elige «Otra…» en Carrera para escribirla';
+  if (on) setTimeout(() => inp.focus(), 50); else inp.value = '';
+}
+$('#rCarrera').addEventListener('change', activarOtra);
+activarOtra();
 $('#rMensaje').addEventListener('input', e => { $('#rCuenta').textContent = e.target.value.length; });
 
 const textoAviso = '<b>Aviso de privacidad simplificado.</b> El ' + esc(CFG.INSTITUCION || 'Instituto Tecnológico de Tapachula') +
@@ -719,7 +729,7 @@ async function enviar(){
 }
 function reiniciar(){
   ['#rNombre', '#rOtra', '#rOcupacion', '#rCorreo', '#rLugar', '#rMensaje'].forEach(s => $(s).value = '');
-  $('#rCarrera').value = ''; $('#rGen').value = ''; $('#campoOtra').hidden = true; $('#rAcepto').checked = false;
+  $('#rCarrera').value = ''; $('#rGen').value = ''; activarOtra(); $('#rAcepto').checked = false;
   $('#rCuenta').textContent = '0'; $('#rElegido').style.display = 'none'; $('#rRes').innerHTML = '';
   lugar = null; fotoData = ''; $('#rFotoPrev').innerHTML = '🦅'; $('#rFotoQuitar').hidden = true;
   if (miniMarca) { miniMarca.remove(); miniMarca = null; }
