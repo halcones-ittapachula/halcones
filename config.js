@@ -27,18 +27,32 @@ window.HALCONES_CONFIG = {
   // Punto de partida de los "vuelos" en la imagen para Facebook (el Tec)
   ORIGEN: { lat: 14.8885, lng: -92.2950, nombre: 'Tapachula, Chiapas' },
 
-  // Carreras y posgrados (agrega o quita libremente; "Otra" siempre aparece al final)
+  // Carreras y posgrados por grupo (agrega o quita libremente; "Otra…" siempre aparece al final)
   CARRERAS: [
-    'Ingeniería Civil',
-    'Ingeniería Electromecánica',
-    'Ingeniería en Gestión Empresarial',
-    'Ingeniería en Sistemas Computacionales',
-    'Ingeniería Industrial',
-    'Ingeniería Química',
-    'Licenciatura en Administración',
-    'Maestría en Administración',
-    'Maestría en Inteligencia Artificial',
-    'Especialidad en Economía Social y Solidaria'
+    { grupo: 'Ingenierías', carreras: [
+      'Ingeniería Civil',
+      'Ingeniería Eléctrica',
+      'Ingeniería Electromecánica',
+      'Ingeniería en Ciberseguridad',
+      'Ingeniería en Gestión Empresarial',
+      'Ingeniería en Inteligencia Artificial',
+      'Ingeniería en Sistemas Computacionales',
+      'Ingeniería Ferroviaria',
+      'Ingeniería Industrial',
+      'Ingeniería Química'
+    ]},
+    { grupo: 'Carreras que ya no se ofertan', carreras: [
+      'Ingeniería Industrial con Especialidad en Transformación de Productos Agropecuarios',
+      'Ingeniero Horticultor',
+      'Ingeniería en Informática',
+      'Licenciatura en Informática',
+      'Técnico en Construcción'
+    ]},
+    { grupo: 'Posgrados', carreras: [
+      'Especialidad en Economía Social y Solidaria',
+      'Maestría en Administración',
+      'Maestría en Inteligencia Artificial'
+    ]}
   ],
 
   // Primer año de egreso que aparece en la lista

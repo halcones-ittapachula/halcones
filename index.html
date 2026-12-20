@@ -310,7 +310,7 @@ input,select,textarea{font-family:inherit;font-size:16px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
-<script src="config.js?v=20261218c"></script>
+<script src="config.js?v=20261219"></script>
 <script src="demo.js?v=20261218c"></script>
 <script>
 (function(){
@@ -534,7 +534,10 @@ setInterval(refrescar, Math.max(30, CFG.REFRESCO_SEG || 90) * 1000);
 const modal = $('#modal');
 let paso = 1, lugar = null, fotoData = '', miniMapa = null, miniMarca = null;
 const anioActual = new Date().getFullYear();
-$('#rCarrera').innerHTML = '<option value="">Selecciona…</option>' + (CFG.CARRERAS || []).map(c => '<option>' + esc(c) + '</option>').join('') + '<option value="__otra">Otra…</option>';
+$('#rCarrera').innerHTML = '<option value="">Selecciona…</option>' + (CFG.CARRERAS || []).map(c =>
+  typeof c === 'string' ? '<option>' + esc(c) + '</option>'
+    : '<optgroup label="' + esc(c.grupo) + '">' + (c.carreras || []).map(x => '<option>' + esc(x) + '</option>').join('') + '</optgroup>'
+).join('') + '<optgroup label="¿No está tu carrera?"><option value="__otra">Otra…</option></optgroup>';
 let opG = '<option value="">Selecciona…</option>';
 for (let a = anioActual; a >= (CFG.AÑO_INICIO || 1980); a--) opG += '<option>' + a + '</option>';
 $('#rGen').innerHTML = opG;
