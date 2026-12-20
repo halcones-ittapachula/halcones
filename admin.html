@@ -53,6 +53,10 @@ input,select{font-family:inherit;font-size:15px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{font-size:11px;font-weight:700;padding:3px 8px;border-radius:8px;background:var(--fondo);color:var(--suave)}
 .chip.dup{background:#fef3c7;color:#92400e}
+.dato a{color:var(--azul3);font-weight:600}
+.msg.oculto{text-decoration:line-through;color:var(--suave);background:#f2f2f2}
+.msg-tag{display:block;text-decoration:none;font-style:normal;font-weight:700;font-size:11px;color:#92400e;margin-top:6px}
+.msgb{background:#eef2ff;color:#3730a3}
 .acc{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
 .acc .btn{padding:8px 12px;font-size:13px;flex:1}
 .ok{background:#dcfce7;color:#166534}.no{background:#fee2e2;color:#991b1b}.del{background:var(--fondo);color:var(--suave);flex:0!important}
@@ -142,8 +146,8 @@ input,select{font-family:inherit;font-size:15px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
-<script src="config.js?v=20261219"></script>
-<script src="demo.js?v=20261218b"></script>
+<script src="config.js?v=20261220"></script>
+<script src="demo.js?v=20261220"></script>
 <script>
 (function(){
 'use strict';
@@ -170,6 +174,7 @@ async function demoApi(b){
   if (b.accion === 'admin_listar') return { ok: true, registros: JSON.parse(JSON.stringify(demoRegs)) };
   if (b.accion === 'admin_foto') return { ok: true, foto: '' };
   if (b.accion === 'admin_estatus') { const r = demoRegs.find(x => x.id === b.id); if (r) r.estatus = b.estatus; return { ok: true }; }
+  if (b.accion === 'admin_mensaje') { const r = demoRegs.find(x => x.id === b.id); if (r) r.mensajeOculto = b.oculto; return { ok: true }; }
   if (b.accion === 'admin_eliminar') { demoRegs = demoRegs.filter(x => x.id !== b.id); return { ok: true }; }
 }
 
@@ -213,7 +218,7 @@ async function autoActualizar(){
     const nuevos = j.registros || [];
     const antes = new Set(regs.map(r => r.id));
     const llegados = nuevos.filter(r => !antes.has(r.id));
-    const firma = l => l.map(r => r.id + ':' + r.estatus).join('|');
+    const firma = l => l.map(r => r.id + ':' + r.estatus + ':' + (r.mensajeOculto ? 1 : 0)).join('|');
     const cambio = firma(nuevos) !== firma(regs);
     if (ocupado) return;
     regs = nuevos;
@@ -237,6 +242,11 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
   if (tab === 'imagen') generar(); else pintar();
 }));
 $('#buscar').addEventListener('input', () => pintar());
+// Teléfono → enlace de WhatsApp (10 dígitos se asume México, +52)
+function linkWa(t){ let d = String(t).replace(/\D/g, ''); if (d.length === 10) d = '52' + d; return 'https://wa.me/' + d; }
+// Aviso suave de posibles palabras ofensivas (solo marca para revisar; tú decides)
+const PALABRAS = ['pendej', 'idiot', 'estupid', 'imbecil', 'chinga', 'verga', 'puto', 'puta', 'mierda', 'cabron', 'culer', 'joto', 'pinche', 'mamad', 'basura', 'naco', 'corrupt', 'ratero', 'ladron', 'fraude', 'odio'];
+function sospechoso(t){ const x = norm(t); return PALABRAS.some(p => x.includes(p)); }
 const ini = n => String(n || '').split(' ').filter(Boolean).slice(0, 2).map(p => p[0]).join('').toUpperCase();
 function pintar(){
   const cuenta = e => regs.filter(r => r.estatus === e).length;
@@ -254,14 +264,18 @@ function pintar(){
       '<div><div class="nm">' + esc(r.nombre) + '</div><div class="sub">' + esc(r.carrera) + ' · ' + esc(r.generacion) + '</div></div></div>' +
       '<div class="dato">📍 ' + esc(lug) + '</div>' +
       (r.ocupacion ? '<div class="dato">💼 ' + esc(r.ocupacion) + '</div>' : '') +
-      (r.correo ? '<div class="dato">✉️ ' + esc(r.correo) + '</div>' : '') +
-      (r.mensaje ? '<div class="msg">“' + esc(r.mensaje) + '”</div>' : '') +
+      (r.correo ? '<div class="dato">✉️ <a href="mailto:' + esc(r.correo) + '">' + esc(r.correo) + '</a></div>' : '') +
+      (r.telefono ? '<div class="dato">📱 ' + esc(r.telefono) + ' · <a href="' + esc(linkWa(r.telefono)) + '" target="_blank" rel="noopener">WhatsApp</a> · <a href="tel:' + esc(r.telefono.replace(/[^\d+]/g, '')) + '">Llamar</a></div>' : '') +
+      (r.mensaje ? '<div class="msg' + (r.mensajeOculto ? ' oculto' : '') + '">“' + esc(r.mensaje) + '”' +
+        (r.mensajeOculto ? '<span class="msg-tag">🙈 Oculto en el mapa</span>' : '') + '</div>' : '') +
       '<div class="chips"><span class="chip">' + esc(r.fecha) + '</span><span class="chip">' + esc(r.estatus) + '</span>' +
-      (nombres[norm(r.nombre)] > 1 ? '<span class="chip dup">⚠ Posible duplicado</span>' : '') + '</div>' +
+      (nombres[norm(r.nombre)] > 1 ? '<span class="chip dup">⚠ Posible duplicado</span>' : '') +
+      (r.mensaje && !r.mensajeOculto && sospechoso(r.mensaje + ' ' + r.nombre + ' ' + r.ocupacion) ? '<span class="chip dup">⚠ Revisa el mensaje</span>' : '') + '</div>' +
       '<div class="acc">' +
         (r.estatus !== 'aprobado' ? '<button class="btn ok" data-a="aprobado">✅ Aprobar</button>' : '') +
         (r.estatus !== 'rechazado' ? '<button class="btn no" data-a="rechazado">❌ Rechazar</button>' : '') +
         (r.estatus !== 'pendiente' ? '<button class="btn del" data-a="pendiente" title="Regresar a pendientes">↩</button>' : '') +
+        (r.mensaje ? '<button class="btn msgb" data-a="mensaje" title="' + (r.mensajeOculto ? 'Volver a mostrar el mensaje en el mapa' : 'El halcón sigue en el mapa, pero sin su mensaje') + '">' + (r.mensajeOculto ? '👁 Mostrar mensaje' : '🙈 Ocultar mensaje') + '</button>' : '') +
         '<button class="btn del" data-a="eliminar" title="Eliminar definitivamente">🗑</button>' +
       '</div></div>';
   }).join('');
@@ -289,14 +303,20 @@ $('#grid').addEventListener('click', async e => {
   ocupado = true;
   try {
     if (a === 'eliminar') { await api({ accion: 'admin_eliminar', id }); regs = regs.filter(x => x.id !== id); toast('Registro eliminado'); }
+    else if (a === 'mensaje') {
+      const ocultar = !r.mensajeOculto;
+      await api({ accion: 'admin_mensaje', id, oculto: ocultar }); r.mensajeOculto = ocultar;
+      toast(ocultar ? '🙈 Mensaje oculto: el halcón sigue en el mapa sin su mensaje' : '👁 El mensaje vuelve a verse en el mapa');
+    }
     else { await api({ accion: 'admin_estatus', id, estatus: a }); r.estatus = a; toast(a === 'aprobado' ? '✅ Aprobado: aparecerá en el mapa en menos de un minuto' : a === 'rechazado' ? 'Registro rechazado' : 'Regresado a pendientes'); }
     pintar();
   } catch (x) { toast(x.message); card.querySelectorAll('button').forEach(y => y.disabled = false); }
   finally { ocupado = false; marcarHora(); }
 });
 $('#csv').addEventListener('click', () => {
-  const cols = ['nombre', 'carrera', 'generacion', 'ciudad', 'region', 'pais', 'ocupacion', 'correo', 'mensaje', 'fecha'];
-  const filas = regs.filter(r => r.estatus === 'aprobado').map(r => cols.map(c => '"' + String(r[c] == null ? '' : r[c]).replace(/"/g, '""') + '"').join(','));
+  const cols = ['nombre', 'carrera', 'generacion', 'ciudad', 'region', 'pais', 'ocupacion', 'correo', 'telefono', 'mensaje', 'mensajeOculto', 'fecha'];
+  const valor = (r, c) => c === 'mensajeOculto' ? (r[c] ? 'SI' : 'NO') : c === 'telefono' ? ' ' + (r[c] || '') : String(r[c] == null ? '' : r[c]);
+  const filas = regs.filter(r => r.estatus === 'aprobado').map(r => cols.map(c => '"' + valor(r, c).replace(/"/g, '""') + '"').join(','));
   const blob = new Blob(['\ufeff' + cols.join(',') + '\n' + filas.join('\n')], { type: 'text/csv;charset=utf-8' });
   descargar(blob, 'halcones-aprobados.csv');
 });

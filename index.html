@@ -131,6 +131,8 @@ input,select,textarea{font-family:inherit;font-size:16px}
 @keyframes fade{from{opacity:0;transform:translateX(12px)}}
 .paso h4{font-size:15px;color:var(--azul);margin-bottom:12px}
 .fila2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:10px}
+.fila-contacto{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.privado{margin-top:-2px;background:#f0f6ff;border-radius:10px;padding:8px 10px}
 .campo input,.campo select,.campo textarea{width:100%;min-width:0}
 .ayuda{font-size:12px;color:var(--suave);margin-top:-4px;margin-bottom:10px}
 .busca{display:flex;gap:8px}
@@ -253,7 +255,11 @@ input,select,textarea{font-family:inherit;font-size:16px}
         </div>
         <div class="campo" id="campoOtra"><label for="rOtra">¿Cuál carrera? (solo si elegiste «Otra…»)</label><input id="rOtra" maxlength="80" disabled placeholder="Elige «Otra…» en Carrera para escribirla"></div>
         <div class="campo"><label for="rOcupacion">¿A qué te dedicas? (opcional)</label><input id="rOcupacion" maxlength="120" placeholder="Ej. Ingeniera de proyectos en una constructora"></div>
-        <div class="campo"><label for="rCorreo">Correo (opcional, no se publica)</label><input id="rCorreo" type="email" maxlength="100" autocomplete="email" placeholder="Para que el Tec pueda mantenerse en contacto"></div>
+        <div class="fila2 fila-contacto">
+          <div class="campo"><label for="rCorreo">Correo *</label><input id="rCorreo" type="email" maxlength="100" autocomplete="email" placeholder="tucorreo@ejemplo.com"></div>
+          <div class="campo"><label for="rTel">Teléfono / WhatsApp *</label><input id="rTel" type="tel" maxlength="25" autocomplete="tel" inputmode="tel" placeholder="962 123 4567"></div>
+        </div>
+        <p class="ayuda privado">🔒 Tu correo y teléfono <b>no se publican</b>: solo los usa el Tec para mantenerse en contacto contigo. Si vives fuera de México, agrega tu lada internacional (ej. +1 713 555 0123).</p>
       </div>
       <!-- Paso 2 -->
       <div class="paso" data-paso="2">
@@ -310,8 +316,8 @@ input,select,textarea{font-family:inherit;font-size:16px}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.min.js"></script>
-<script src="config.js?v=20261219"></script>
-<script src="demo.js?v=20261218c"></script>
+<script src="config.js?v=20261220"></script>
+<script src="demo.js?v=20261220"></script>
 <script>
 (function(){
 'use strict';
@@ -554,8 +560,8 @@ $('#rMensaje').addEventListener('input', e => { $('#rCuenta').textContent = e.ta
 const textoAviso = '<b>Aviso de privacidad simplificado.</b> El ' + esc(CFG.INSTITUCION || 'Instituto Tecnológico de Tapachula') +
   ', a través de su Departamento de Comunicación y Difusión, es responsable de los datos que proporcionas en este formulario. ' +
   'Tu nombre, carrera, año de egreso, ciudad, ocupación, foto y mensaje se usarán para mostrarte en este mapa público de egresados y para estadísticas institucionales. ' +
-  'Tu correo es opcional, no se publica y solo se usará para el seguimiento de egresados del Instituto. Tu ubicación se guarda a nivel ciudad; nunca se guarda tu domicilio. ' +
-  'Todo registro se revisa antes de publicarse. Puedes pedir en cualquier momento la corrección o el retiro de tus datos escribiendo a <b>' + esc(CFG.CORREO_CONTACTO || '') + '</b>.';
+  'Tu correo y tu teléfono no se publican y solo se usarán para que el Instituto se mantenga en contacto contigo y para el seguimiento de egresados. Tu ubicación se guarda a nivel ciudad; nunca se guarda tu domicilio. ' +
+  'Todo registro y mensaje se revisa antes de publicarse, y el Instituto puede ocultar mensajes que no sean respetuosos. Puedes pedir en cualquier momento la corrección o el retiro de tus datos escribiendo a <b>' + esc(CFG.CORREO_CONTACTO || '') + '</b>.';
 $('#rAviso').innerHTML = textoAviso;
 $('#rVerAviso').addEventListener('click', e => { e.preventDefault(); $('#rAviso').classList.toggle('ver'); });
 $('#pieAviso').addEventListener('click', e => { e.preventDefault(); abrir(); irPaso(3); $('#rAviso').classList.add('ver'); });
@@ -589,7 +595,9 @@ function validar(n){
     if ($('#rCarrera').value === '__otra' && $('#rOtra').value.trim().length < 3) return 'Escribe el nombre de tu carrera.';
     if (!$('#rGen').value) return 'Selecciona tu año de egreso.';
     const c = $('#rCorreo').value.trim();
-    if (c && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) return 'Revisa tu correo (o déjalo vacío).';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) return 'Escribe tu correo: lo necesitamos para mantenernos en contacto.';
+    const t = $('#rTel').value.trim(), dig = t.replace(/\D/g, '');
+    if (!/^\+?[\d\s().-]+$/.test(t) || dig.length < 10 || dig.length > 15) return 'Escribe tu teléfono a 10 dígitos (o con lada internacional si vives fuera de México).';
   }
   if (n === 2 && !lugar) return 'Elige tu ciudad: búscala, usa tu ubicación o toca el mapa.';
   if (n === 3 && !$('#rAcepto').checked) return 'Para aparecer en el mapa necesitamos tu autorización (casilla de arriba).';
@@ -705,7 +713,7 @@ async function enviar(){
   const carrera = $('#rCarrera').value === '__otra' ? $('#rOtra').value.trim() : $('#rCarrera').value;
   const datos = {
     accion: 'registrar', nombre: $('#rNombre').value.trim(), carrera, generacion: Number($('#rGen').value),
-    ocupacion: $('#rOcupacion').value.trim(), correo: $('#rCorreo').value.trim(),
+    ocupacion: $('#rOcupacion').value.trim(), correo: $('#rCorreo').value.trim(), telefono: $('#rTel').value.trim(),
     ciudad: lugar.ciudad, region: lugar.region, pais: lugar.pais, cc: lugar.cc, lat: lugar.lat, lng: lugar.lng,
     mensaje: $('#rMensaje').value.trim(), foto: fotoData, consentimiento: true, web: $('#rWeb').value
   };
@@ -731,7 +739,7 @@ async function enviar(){
   } finally { btn.disabled = false; if (paso === 3) btn.textContent = 'Enviar 🦅'; }
 }
 function reiniciar(){
-  ['#rNombre', '#rOtra', '#rOcupacion', '#rCorreo', '#rLugar', '#rMensaje'].forEach(s => $(s).value = '');
+  ['#rNombre', '#rOtra', '#rOcupacion', '#rCorreo', '#rTel', '#rLugar', '#rMensaje'].forEach(s => $(s).value = '');
   $('#rCarrera').value = ''; $('#rGen').value = ''; activarOtra(); $('#rAcepto').checked = false;
   $('#rCuenta').textContent = '0'; $('#rElegido').style.display = 'none'; $('#rRes').innerHTML = '';
   lugar = null; fotoData = ''; $('#rFotoPrev').innerHTML = '🦅'; $('#rFotoQuitar').hidden = true;

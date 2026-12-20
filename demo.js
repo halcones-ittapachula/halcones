@@ -48,11 +48,11 @@ window.HALCONES_DEMO = (function () {
     const d = new Date(dia.getTime() + i * 36e5 * 11);
     out.push({
       id: 'demo' + i, fecha: d.toISOString().slice(0, 10),
-      nombre: N[i % N.length] + ' ' + A[Math.floor(i / 2) % A.length] + ' ' + A[(i + 5) % A.length],
+      nombre: N[i % N.length] + ' ' + A[(i * 3 + Math.floor(i / 10)) % A.length] + ' ' + A[(i * 7 + 1 + Math.floor(i / 20)) % A.length],
       carrera: C[(i * 5) % C.length], generacion: 1990 + ((i * 7) % 35),
       ciudad: l[0], region: l[1], pais: l[2], cc: l[3], lat: l[4], lng: l[5],
       ocupacion: O[i % O.length], mensaje: M[i % M.length], foto: false,
-      estatus: i < 26 ? 'aprobado' : 'pendiente', correo: i % 3 ? '' : 'ejemplo' + i + '@correo.com'
+      estatus: i < 26 ? 'aprobado' : 'pendiente', correo: 'ejemplo' + i + '@correo.com', telefono: '962 1' + String(100000 + i * 3713).slice(0, 2) + ' ' + String(1000 + i * 37).slice(-4), mensajeOculto: false
     });
   });
   return out;
